@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 // Kept outside the project folder: cloud sync (OneDrive, iCloud) can corrupt an open database.
-const libraryDir = process.env.LIBRARY_DIR || join(homedir(), '.youtube-research-library')
+export const libraryDir = process.env.LIBRARY_DIR || join(homedir(), '.youtube-research-library')
 
 // Each entry upgrades the database by one version. Add new ones at the end, never edit old ones.
 const migrations = [

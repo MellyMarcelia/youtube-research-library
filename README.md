@@ -16,6 +16,7 @@ You need Node.js 24 or newer.
 
 ```sh
 npm install
+npm run setup   # downloads yt-dlp, which reads video details and captions
 npm run dev
 ```
 
