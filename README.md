@@ -21,10 +21,14 @@ npm run dev
 
 Then open http://localhost:5180.
 
+Your library is saved in `.youtube-research-library` in your home folder. To use another folder, set the `LIBRARY_DIR` environment variable.
+
+Run the tests with `npm test`.
+
 ## Roadmap
 
 - [x] App skeleton
-- [ ] Library storage
+- [x] Library storage
 - [ ] Import videos and playlists, with a review step
 - [ ] Transcripts
 - [ ] Speaking notes with timestamps
