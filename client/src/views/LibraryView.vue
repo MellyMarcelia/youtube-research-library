@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { api } from '../api.js'
 
 const projects = ref([])
@@ -7,71 +7,78 @@ const trashed = ref([])
 const loaded = ref(false)
 const error = ref('')
 const newTitle = ref('')
-const editingId = ref(null)
+const editingId = ref(null) // the project being renamed
 const editTitle = ref('')
-const lastTrashed = ref(null)
+const lastTrashed = ref(null) // the project the Undo button restores
 
 async function load() {
-  ;[projects.value, trashed.value] = await Promise.all([
-    api('GET', '/projects'),
-    api('GET', '/projects/trash'),
-  ])
-  loaded.value = true
+  try {
+    projects.value = await api('GET', '/projects')
+    trashed.value = await api('GET', '/projects/trash')
+    loaded.value = true
+  } catch (e) {
+    error.value = e.message
+  }
 }
 
-// Runs an action, then refreshes both lists. Returns whether it worked.
-async function run(action) {
+// Sends a change to the server, then reloads the lists. Returns true if it worked.
+async function save(method, path, body) {
   error.value = ''
   try {
-    await action?.()
-    await load()
-    return true
+    await api(method, path, body)
   } catch (e) {
     error.value = e.message
     return false
   }
+  await load()
+  return true
 }
 
 async function create() {
-  if (await run(() => api('POST', '/projects', { title: newTitle.value }))) newTitle.value = ''
+  const worked = await save('POST', '/projects', { title: newTitle.value })
+  if (worked) newTitle.value = ''
 }
 
-async function startRename(project) {
+function startRename(project) {
   editingId.value = project.id
   editTitle.value = project.title
-  await nextTick()
-  document.getElementById(`rename-${project.id}`)?.select()
 }
 
 async function saveRename(project) {
-  if (await run(() => api('PATCH', `/projects/${project.id}`, { title: editTitle.value }))) {
-    editingId.value = null
-  }
+  const worked = await save('PATCH', `/projects/${project.id}`, { title: editTitle.value })
+  if (worked) editingId.value = null
 }
 
 async function moveToTrash(project) {
-  if (await run(() => api('POST', `/projects/${project.id}/trash`))) lastTrashed.value = project
+  const worked = await save('POST', `/projects/${project.id}/trash`)
+  if (worked) lastTrashed.value = project
 }
 
 async function restore(project) {
-  if (await run(() => api('POST', `/projects/${project.id}/restore`))) {
-    if (lastTrashed.value?.id === project.id) lastTrashed.value = null
-  }
+  const worked = await save('POST', `/projects/${project.id}/restore`)
+  if (worked) lastTrashed.value = null
 }
 
 async function deleteForever(project) {
-  if (!confirm(`Permanently delete "${project.title}" and everything in it? This cannot be undone.`)) return
-  if (await run(() => api('DELETE', `/projects/${project.id}`))) {
-    if (lastTrashed.value?.id === project.id) lastTrashed.value = null
-  }
+  const sure = confirm(`Permanently delete "${project.title}" and everything in it? This cannot be undone.`)
+  if (!sure) return
+  const worked = await save('DELETE', `/projects/${project.id}`)
+  if (worked) lastTrashed.value = null
 }
 
-const videoCount = (n) => (n === 1 ? '1 video' : `${n} videos`)
-// SQLite stores UTC as "YYYY-MM-DD HH:MM:SS".
-const formatDate = (value) =>
-  new Date(`${value.replace(' ', 'T')}Z`).toLocaleDateString('en', { dateStyle: 'medium' })
+function videoCount(count) {
+  return count === 1 ? '1 video' : `${count} videos`
+}
 
-onMounted(() => run())
+function formatDate(date) {
+  // The database saves UTC time. Adding "Z" tells JavaScript that.
+  return new Date(date.replace(' ', 'T') + 'Z').toLocaleDateString('en', { dateStyle: 'medium' })
+}
+
+// Puts the cursor in the rename field when it appears (used as v-focus in the template).
+const vFocus = { mounted: (input) => input.focus() }
+
+onMounted(load)
 </script>
 
 <template>
@@ -96,7 +103,7 @@ onMounted(() => run())
       <li v-for="project in projects" :key="project.id">
         <form v-if="editingId === project.id" class="row" @submit.prevent="saveRename(project)">
           <input
-            :id="`rename-${project.id}`"
+            v-focus
             v-model="editTitle"
             aria-label="Project title"
             maxlength="200"

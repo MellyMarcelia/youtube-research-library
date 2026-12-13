@@ -1,26 +1,28 @@
 import express from 'express'
 import { projectRoutes } from './projects.js'
 import { videoRoutes } from './videos.js'
-import { fetchVideo as fetchFromYouTube } from './ytdlp.js'
+import { fetchVideo } from './ytdlp.js'
 
-export function createApp(db, { fetchVideo = fetchFromYouTube } = {}) {
+// The tests pass in their own "lookup" so they don't need YouTube.
+export function createApp(db, lookup = fetchVideo) {
   const app = express()
-  app.use(express.json({ limit: '10mb' }))
+  app.use(express.json()) // reads JSON sent by the browser into req.body
 
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' })
   })
   app.use('/api/projects', projectRoutes(db))
-  app.use('/api/videos', videoRoutes(fetchVideo))
+  app.use('/api/videos', videoRoutes(lookup))
 
+  // No route above matched
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'Not found' })
   })
 
+  // A route crashed. Express knows this is for errors because it has four parameters.
   app.use((error, req, res, next) => {
-    const status = error.status || 500
-    if (status >= 500) console.error(error)
-    res.status(status).json({ error: status >= 500 ? 'Something went wrong on the server.' : error.message })
+    console.error(error)
+    res.status(error.status || 500).json({ error: 'Something went wrong on the server.' })
   })
 
   return app
