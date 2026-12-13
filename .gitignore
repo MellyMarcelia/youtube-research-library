@@ -1,0 +1,13 @@
+node_modules/
+dist/
+
+# Local library data and secrets
+data/
+.env
+.env.*
+!.env.example
+
+# Editor, OS and tool files
+.DS_Store
+.vscode/
+*.log
