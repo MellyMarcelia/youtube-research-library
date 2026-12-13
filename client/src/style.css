@@ -3,6 +3,8 @@
   --bg: light-dark(#fbfbfa, #18191b);
   --text: light-dark(#1f2124, #ececea);
   --line: light-dark(#dcdcd8, #36383c);
+  --muted: light-dark(#5f6368, #a5a8ad);
+  --danger: light-dark(#a3301c, #f0998a);
   --accent: light-dark(#1f5f56, #7cc4b8);
   --alert: light-dark(#fbe9e5, #482620);
   font-family: system-ui, sans-serif;
@@ -63,4 +65,38 @@ main {
   margin: 0;
   padding: 0.75rem 1.5rem;
   background: var(--alert);
+}
+
+button,
+input {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: currentColor;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+button.danger,
+.error {
+  color: var(--danger);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
