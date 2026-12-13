@@ -10,9 +10,20 @@ A local application that turns educational YouTube videos (podcasts, tutorials, 
 - **Transcripts:** YouTube captions, with Whisper as a fallback when a video has none
 - **Speaking notes:** a local model running in LM Studio, so no paid API is needed
 
+## Running it
+
+You need Node.js 24 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Then open http://localhost:5180.
+
 ## Roadmap
 
-- [ ] App skeleton
+- [x] App skeleton
 - [ ] Library storage
 - [ ] Import videos and playlists, with a review step
 - [ ] Transcripts
