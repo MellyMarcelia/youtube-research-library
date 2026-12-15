@@ -31,6 +31,15 @@ export function projectRoutes(db) {
     res.json(projects)
   })
 
+  // Get one project and its videos
+  router.get('/:id', (req, res) => {
+    const project = db.prepare('SELECT * FROM projects WHERE id = ? AND deleted_at IS NULL').get(req.params.id)
+    if (!project) return res.status(404).json({ error: 'This project is not in the library.' })
+
+    project.videos = db.prepare('SELECT * FROM videos WHERE project_id = ? ORDER BY id').all(req.params.id)
+    res.json(project)
+  })
+
   // Create a project
   router.post('/', (req, res) => {
     const title = readTitle(req.body)

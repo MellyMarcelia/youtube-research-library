@@ -115,7 +115,7 @@ onMounted(load)
         </form>
         <template v-else>
           <div class="details">
-            <h2>{{ project.title }}</h2>
+            <h2><RouterLink :to="`/projects/${project.id}`">{{ project.title }}</RouterLink></h2>
             <p>{{ videoCount(project.video_count) }}, updated {{ formatDate(project.updated_at) }}</p>
           </div>
           <button :aria-label="`Rename ${project.title}`" @click="startRename(project)">Rename</button>

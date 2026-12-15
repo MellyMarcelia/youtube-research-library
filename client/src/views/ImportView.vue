@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { api } from '../api.js'
+import { formatDuration } from '../format.js'
 
 const link = ref('')
 const video = ref(null) // the video being reviewed
@@ -40,13 +41,6 @@ async function addToProject() {
   } catch (e) {
     error.value = e.message
   }
-}
-
-// Turns 125 into "2 min 5 s"
-function formatDuration(seconds) {
-  if (!seconds) return 'Unknown'
-  const minutes = Math.floor(seconds / 60)
-  return `${minutes} min ${seconds % 60} s`
 }
 
 onMounted(loadProjects)

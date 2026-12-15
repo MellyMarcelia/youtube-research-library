@@ -73,3 +73,16 @@ test('adds a video to a project only once', async (t) => {
   assert.equal((await api('POST', `/${id}/videos`, {})).status, 400)
   assert.equal((await api('POST', '/999/videos', video)).status, 404)
 })
+
+test('gets one project with its videos', async (t) => {
+  const api = await startApi(t)
+  const { id } = (await api('POST', '', { title: 'Lectures' })).body
+  await api('POST', `/${id}/videos`, {
+    youtube_id: 'jNQXAC9IVRw', title: 'Me at the zoo', channel: null, duration_seconds: 19,
+  })
+
+  const { body } = await api('GET', `/${id}`)
+  assert.equal(body.title, 'Lectures')
+  assert.equal(body.videos[0].title, 'Me at the zoo')
+  assert.equal((await api('GET', '/999')).status, 404)
+})
