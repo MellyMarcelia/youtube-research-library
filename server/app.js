@@ -1,10 +1,10 @@
 import express from 'express'
 import { projectRoutes } from './projects.js'
 import { videoRoutes } from './videos.js'
-import { fetchVideo } from './ytdlp.js'
+import * as realYoutube from './ytdlp.js'
 
-// The tests pass in their own "lookup" so they don't need YouTube.
-export function createApp(db, lookup = fetchVideo) {
+// The tests pass in a fake "youtube" so they don't need the internet.
+export function createApp(db, youtube = realYoutube) {
   const app = express()
   app.use(express.json()) // reads JSON sent by the browser into req.body
 
@@ -12,7 +12,7 @@ export function createApp(db, lookup = fetchVideo) {
     res.json({ status: 'ok' })
   })
   app.use('/api/projects', projectRoutes(db))
-  app.use('/api/videos', videoRoutes(lookup))
+  app.use('/api/videos', videoRoutes(db, youtube))
 
   // No route above matched
   app.use('/api', (req, res) => {

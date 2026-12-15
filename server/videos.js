@@ -22,7 +22,7 @@ export function parseVideoId(link) {
   return isValid ? id : null
 }
 
-export function videoRoutes(fetchVideo) {
+export function videoRoutes(db, youtube) {
   const router = Router()
 
   // Returns a video's details for review. Nothing is saved yet.
@@ -33,7 +33,7 @@ export function videoRoutes(fetchVideo) {
     }
 
     try {
-      const video = await fetchVideo(id)
+      const video = await youtube.fetchVideo(id)
       res.json(video)
     } catch (error) {
       console.error(error)
@@ -41,5 +41,44 @@ export function videoRoutes(fetchVideo) {
     }
   })
 
+  // Gets a saved video's transcript from YouTube and saves it
+  router.post('/:id/transcript', async (req, res) => {
+    const video = db.prepare('SELECT * FROM videos WHERE id = ?').get(req.params.id)
+    if (!video) return res.status(404).json({ error: 'This video is not in the library.' })
+
+    let segments
+    try {
+      segments = await youtube.fetchTranscript(video.youtube_id)
+    } catch (error) {
+      console.error(error)
+      return res.status(502).json({ error: explainError(error) })
+    }
+    if (segments.length === 0) {
+      return res.status(422).json({ error: 'This video has no captions in its own language.' })
+    }
+
+    // Never overwrite a transcript, because the user may have edited it.
+    const existing = db.prepare('SELECT id FROM transcript_segments WHERE video_id = ?').get(video.id)
+    if (existing) return res.status(409).json({ error: 'This video already has a transcript.' })
+
+    saveTranscript(db, video.id, segments)
+    res.status(201).json(segments)
+  })
+
   return router
+}
+
+// Saves all segments or none: if one fails, ROLLBACK undoes the others.
+function saveTranscript(db, videoId, segments) {
+  const insert = db.prepare('INSERT INTO transcript_segments (video_id, start_seconds, text) VALUES (?, ?, ?)')
+  db.exec('BEGIN')
+  try {
+    for (const segment of segments) {
+      insert.run(videoId, segment.start_seconds, segment.text)
+    }
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
 }

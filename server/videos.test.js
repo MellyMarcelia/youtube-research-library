@@ -35,7 +35,7 @@ test('looks up a video and reports failures', async (t) => {
     if (id === 'unavailable') throw new Error('Video unavailable')
     return { youtube_id: id, title: 'Me at the zoo' }
   }
-  const server = createApp(openDatabase(':memory:'), fetchVideo).listen(0, '127.0.0.1')
+  const server = createApp(openDatabase(':memory:'), { fetchVideo }).listen(0, '127.0.0.1')
   await new Promise((resolve) => server.once('listening', resolve))
   t.after(() => server.close())
   const lookup = async (url) => {
