@@ -78,5 +78,28 @@ export function projectRoutes(db) {
     res.json({ ok: true })
   })
 
+  // Add a video to a project
+  router.post('/:id/videos', (req, res) => {
+    const projectId = req.params.id
+    const video = req.body
+    if (!video?.youtube_id || !video.title) {
+      return res.status(400).json({ error: 'The video details are missing.' })
+    }
+
+    const project = db.prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL').get(projectId)
+    if (!project) return res.status(404).json({ error: 'This project is not in the library.' })
+
+    const existing = db.prepare('SELECT id FROM videos WHERE project_id = ? AND youtube_id = ?')
+      .get(projectId, video.youtube_id)
+    if (existing) return res.status(409).json({ error: 'This video is already in that project.' })
+
+    db.prepare(`
+      INSERT INTO videos (project_id, youtube_id, title, channel, duration_seconds)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(projectId, video.youtube_id, video.title, video.channel, video.duration_seconds)
+    db.prepare('UPDATE projects SET updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(projectId)
+    res.status(201).json({ ok: true })
+  })
+
   return router
 }

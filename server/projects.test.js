@@ -60,3 +60,16 @@ test('only deletes permanently from the trash', async (t) => {
   assert.equal((await api('DELETE', `/${id}`)).status, 200)
   assert.equal((await api('GET', '/trash')).body.length, 0)
 })
+
+test('adds a video to a project only once', async (t) => {
+  const api = await startApi(t)
+  const { id } = (await api('POST', '', { title: 'Lectures' })).body
+  const video = { youtube_id: 'jNQXAC9IVRw', title: 'Me at the zoo', channel: null, duration_seconds: 19 }
+
+  assert.equal((await api('POST', `/${id}/videos`, video)).status, 201)
+  assert.equal((await api('POST', `/${id}/videos`, video)).status, 409)
+  assert.equal((await api('GET', '')).body[0].video_count, 1)
+
+  assert.equal((await api('POST', `/${id}/videos`, {})).status, 400)
+  assert.equal((await api('POST', '/999/videos', video)).status, 404)
+})
