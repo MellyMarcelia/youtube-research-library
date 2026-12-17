@@ -30,7 +30,7 @@ onMounted(loadProject)
       <li v-for="video in project.videos" :key="video.id">
         <img :src="`https://i.ytimg.com/vi/${video.youtube_id}/hqdefault.jpg`" alt="" />
         <div>
-          <h2>{{ video.title }}</h2>
+          <h2><RouterLink :to="`/videos/${video.id}`">{{ video.title }}</RouterLink></h2>
           <p>{{ video.channel || 'Unknown channel' }}</p>
           <p>Length: {{ formatDuration(video.duration_seconds) }}</p>
         </div>

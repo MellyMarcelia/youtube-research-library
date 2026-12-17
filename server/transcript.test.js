@@ -44,5 +44,10 @@ test('saves a transcript once', async (t) => {
   assert.equal(await getStatus(1), 409) // already has one
   assert.equal(await getStatus(2), 422) // no captions
   assert.equal(await getStatus(99), 404)
-  assert.equal(db.prepare('SELECT count(*) AS total FROM transcript_segments').get().total, 1)
+
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/videos/1`)
+  const video = await response.json()
+  assert.equal(video.title, 'A')
+  assert.equal(video.transcript.length, 1)
+  assert.equal(video.transcript[0].text, 'Hello')
 })

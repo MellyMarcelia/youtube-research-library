@@ -41,6 +41,16 @@ export function videoRoutes(db, youtube) {
     }
   })
 
+  // Get one video and its transcript
+  router.get('/:id', (req, res) => {
+    const video = db.prepare('SELECT * FROM videos WHERE id = ?').get(req.params.id)
+    if (!video) return res.status(404).json({ error: 'This video is not in the library.' })
+
+    video.transcript = db.prepare('SELECT * FROM transcript_segments WHERE video_id = ? ORDER BY start_seconds')
+      .all(video.id)
+    res.json(video)
+  })
+
   // Gets a saved video's transcript from YouTube and saves it
   router.post('/:id/transcript', async (req, res) => {
     const video = db.prepare('SELECT * FROM videos WHERE id = ?').get(req.params.id)
