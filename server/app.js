@@ -1,5 +1,6 @@
 import express from 'express'
 import { projectRoutes } from './projects.js'
+import { settingsRoutes } from './settings.js'
 import { videoRoutes } from './videos.js'
 import * as realYoutube from './ytdlp.js'
 
@@ -13,6 +14,7 @@ export function createApp(db, youtube = realYoutube) {
   })
   app.use('/api/projects', projectRoutes(db))
   app.use('/api/videos', videoRoutes(db, youtube))
+  app.use('/api/settings', settingsRoutes(db))
 
   // No route above matched
   app.use('/api', (req, res) => {

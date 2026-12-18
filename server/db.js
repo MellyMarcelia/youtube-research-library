@@ -40,6 +40,11 @@ const tables = `
     start_seconds REAL NOT NULL, -- the moment in the video this note comes from
     text TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY, -- the name of the setting, for example "model"
+    value TEXT NOT NULL
+  );
 `
 
 export function openDatabase(file) {
