@@ -75,6 +75,17 @@ export function videoRoutes(db, youtube) {
     res.status(201).json(segments)
   })
 
+  // Change the text of one line of a transcript
+  router.patch('/:videoId/transcript/:segmentId', (req, res) => {
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : ''
+    if (!text) return res.status(400).json({ error: 'A line of the transcript cannot be empty.' })
+
+    const result = db.prepare('UPDATE transcript_segments SET text = ? WHERE id = ? AND video_id = ?')
+      .run(text, req.params.segmentId, req.params.videoId)
+    if (result.changes === 0) return res.status(404).json({ error: 'This line is not in the transcript.' })
+    res.json({ ok: true })
+  })
+
   return router
 }
 

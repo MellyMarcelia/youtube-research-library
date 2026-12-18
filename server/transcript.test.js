@@ -51,3 +51,28 @@ test('saves a transcript once', async (t) => {
   assert.equal(video.transcript.length, 1)
   assert.equal(video.transcript[0].text, 'Hello')
 })
+
+test('edits a line of a transcript', async (t) => {
+  const db = openDatabase(':memory:')
+  db.exec(`
+    INSERT INTO projects (id, title) VALUES (1, 'Lectures');
+    INSERT INTO videos (id, project_id, youtube_id, title) VALUES (1, 1, 'abc', 'A');
+    INSERT INTO transcript_segments (id, video_id, start_seconds, text) VALUES (1, 1, 0, 'Helo');
+  `)
+  const server = createApp(db, {}).listen(0, '127.0.0.1')
+  await new Promise((resolve) => server.once('listening', resolve))
+  t.after(() => server.close())
+
+  async function edit(path, text) {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/videos/${path}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    })
+    return response.status
+  }
+  assert.equal(await edit('1/transcript/1', ' Hello '), 200)
+  assert.equal(await edit('1/transcript/1', ''), 400)
+  assert.equal(await edit('2/transcript/1', 'Hello'), 404) // the line belongs to another video
+  assert.equal(db.prepare('SELECT text FROM transcript_segments').get().text, 'Hello')
+})

@@ -8,6 +8,7 @@ const route = useRoute()
 const video = ref(null)
 const loading = ref(false)
 const error = ref('')
+const saved = ref(false)
 const startAt = ref(null) // the second the player should start at
 const jumps = ref(0) // how many times the user clicked a line
 
@@ -38,6 +39,18 @@ async function getTranscript() {
   loading.value = false
 }
 
+// Runs when the user leaves a line they changed
+async function saveLine(segment) {
+  error.value = ''
+  saved.value = false
+  try {
+    await api('PATCH', `/videos/${video.value.id}/transcript/${segment.id}`, { text: segment.text })
+    saved.value = true
+  } catch (e) {
+    error.value = e.message
+  }
+}
+
 function jumpTo(seconds) {
   startAt.value = Math.floor(seconds) // YouTube only accepts whole seconds
   jumps.value++
@@ -65,12 +78,22 @@ onMounted(loadVideo)
 
       <section>
         <h2>Transcript</h2>
+        <p v-if="video.transcript.length" class="hint">
+          Click a time to play the video from there. Click a line to correct it.
+          <span role="status">{{ saved ? 'Saved.' : '' }}</span>
+        </p>
         <ol v-if="video.transcript.length">
           <li v-for="segment in video.transcript" :key="segment.id">
             <button :aria-label="`Play from ${formatTime(segment.start_seconds)}`" @click="jumpTo(segment.start_seconds)">
               {{ formatTime(segment.start_seconds) }}
             </button>
-            <span>{{ segment.text }}</span>
+            <!-- @change runs when the user leaves the line after changing it -->
+            <textarea
+              v-model="segment.text"
+              rows="1"
+              :aria-label="`Line at ${formatTime(segment.start_seconds)}`"
+              @change="saveLine(segment)"
+            ></textarea>
           </li>
         </ol>
         <template v-else>
@@ -125,6 +148,28 @@ li button {
   flex: 0 0 4.5rem;
   padding: 0.1rem 0.4rem;
   color: var(--accent);
+}
+
+/* Looks like normal text until you hover or click it */
+textarea {
+  flex: 1;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: none;
+  field-sizing: content; /* grows with its text */
+}
+
+textarea:hover,
+textarea:focus {
+  border-color: var(--line);
+}
+
+.hint {
+  color: var(--muted);
 }
 
 /* On a narrow screen, put the transcript below the player */
